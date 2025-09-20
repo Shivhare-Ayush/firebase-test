@@ -101,14 +101,26 @@ export default function QAChatbot({ disabled }: { disabled: boolean }) {
       const recognitionInstance = new SpeechRecognitionAPI();
       recognitionInstance.continuous = false;
       recognitionInstance.lang = "en-US";
-      recognitionInstance.interimResults = false;
+      recognitionInstance.interimResults = true;
       recognitionInstance.maxAlternatives = 1;
 
       recognitionInstance.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        setInput(transcript);
-        setIsListening(false);
-        processSubmit(transcript);
+        let interimTranscript = "";
+        let finalTranscript = "";
+
+        for (let i = 0; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+        
+        setInput(finalTranscript + interimTranscript);
+        
+        if (finalTranscript) {
+          processSubmit(finalTranscript.trim());
+        }
       };
 
       recognitionInstance.onerror = (event) => {
@@ -116,7 +128,9 @@ export default function QAChatbot({ disabled }: { disabled: boolean }) {
         setIsListening(false);
       };
 
-      recognitionInstance.onend = () => setIsListening(false);
+      recognitionInstance.onend = () => {
+        setIsListening(false);
+      };
       recognitionRef.current = recognitionInstance;
     }
   }, [processSubmit]);
@@ -126,6 +140,7 @@ export default function QAChatbot({ disabled }: { disabled: boolean }) {
     if (isListening) {
       recognitionRef.current.stop();
     } else {
+      setInput("");
       recognitionRef.current.start();
       setIsListening(true);
     }
@@ -187,7 +202,7 @@ export default function QAChatbot({ disabled }: { disabled: boolean }) {
             <div className="rounded-lg bg-muted p-2 text-center text-sm text-muted-foreground">You have reached the 3-question limit.</div>
           ) : (
             <form onSubmit={handleSubmit} className="flex items-center gap-2">
-              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Type your question..." disabled={isChatDisabled || isThinking || isListening} className="flex-1" />
+              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder={isListening ? "Listening..." : "Type your question..."} disabled={isChatDisabled || isThinking} className="flex-1" />
               <TooltipProvider><Tooltip><TooltipTrigger asChild><Button type="button" size="icon" variant="ghost" onClick={handleMicClick} disabled={isChatDisabled || isThinking}><Mic className={cn("h-5 w-5", isListening && "animate-pulse text-destructive")} /></Button></TooltipTrigger><TooltipContent><p>Ask with voice</p></TooltipContent></Tooltip></TooltipProvider>
               <Button type="submit" size="icon" disabled={isChatDisabled || isThinking || !input.trim()}><Send className="h-5 w-5" /></Button>
             </form>

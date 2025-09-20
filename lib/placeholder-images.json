@@ -1,0 +1,10 @@
+{
+  "placeholderImages": [
+    {
+      "id": "circuit-board",
+      "description": "A close-up of a computer circuit board.",
+      "imageUrl": "https://picsum.photos/seed/codepi/600/400",
+      "imageHint": "circuit board"
+    }
+  ]
+}
