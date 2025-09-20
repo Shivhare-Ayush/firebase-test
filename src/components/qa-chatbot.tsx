@@ -65,43 +65,7 @@ export default function QAChatbot({ disabled }: { disabled: boolean }) {
     }
   }, [messages]);
 
-  React.useEffect(() => {
-    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognitionAPI) {
-      const recognitionInstance = new SpeechRecognitionAPI();
-      recognitionInstance.continuous = false;
-      recognitionInstance.lang = "en-US";
-      recognitionInstance.interimResults = false;
-      recognitionInstance.maxAlternatives = 1;
-
-      recognitionInstance.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        setInput(transcript);
-        setIsListening(false);
-        processSubmit(transcript);
-      };
-
-      recognitionInstance.onerror = (event) => {
-        console.error("Speech recognition error", event.error);
-        setIsListening(false);
-      };
-
-      recognitionInstance.onend = () => setIsListening(false);
-      recognitionRef.current = recognitionInstance;
-    }
-  }, []);
-
-  const handleMicClick = () => {
-    if (!recognitionRef.current) return;
-    if (isListening) {
-      recognitionRef.current.stop();
-    } else {
-      recognitionRef.current.start();
-      setIsListening(true);
-    }
-  };
-
-  const processSubmit = async (text: string) => {
+  const processSubmit = React.useCallback(async (text: string) => {
     if (!text.trim() || isThinking || isLimitReached) return;
 
     const newUserMessage: Message = { role: "user", content: text };
@@ -128,6 +92,42 @@ export default function QAChatbot({ disabled }: { disabled: boolean }) {
       setMessages((prev) => [...prev.slice(0, -1), errorMessage]);
     } finally {
       setIsThinking(false);
+    }
+  }, [isLimitReached, isThinking, messages]);
+
+  React.useEffect(() => {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognitionAPI) {
+      const recognitionInstance = new SpeechRecognitionAPI();
+      recognitionInstance.continuous = false;
+      recognitionInstance.lang = "en-US";
+      recognitionInstance.interimResults = false;
+      recognitionInstance.maxAlternatives = 1;
+
+      recognitionInstance.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setInput(transcript);
+        setIsListening(false);
+        processSubmit(transcript);
+      };
+
+      recognitionInstance.onerror = (event) => {
+        console.error("Speech recognition error", event.error);
+        setIsListening(false);
+      };
+
+      recognitionInstance.onend = () => setIsListening(false);
+      recognitionRef.current = recognitionInstance;
+    }
+  }, [processSubmit]);
+
+  const handleMicClick = () => {
+    if (!recognitionRef.current) return;
+    if (isListening) {
+      recognitionRef.current.stop();
+    } else {
+      recognitionRef.current.start();
+      setIsListening(true);
     }
   };
   
