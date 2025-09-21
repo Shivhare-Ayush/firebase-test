@@ -5,17 +5,12 @@ import type { HandleUserQuestionsInput } from "@/ai/flows/handle-user-questions"
 
 type ConversationEntry = { role: "user" | "assistant"; content: string };
 
-const MAX_QUESTIONS = 3;
-
 export async function askQuestion(input: {
   question: string;
   conversationHistory: ConversationEntry[];
+  questionCount: number;
 }) {
-  const userQuestionsCount = input.conversationHistory.filter(
-    (msg) => msg.role === "user"
-  ).length;
-
-  if (userQuestionsCount >= MAX_QUESTIONS) {
+  if (input.questionCount >= 3) {
     return {
       answer: "You have reached the 3-question limit.",
       isQuestionLimitReached: true,
@@ -29,7 +24,7 @@ export async function askQuestion(input: {
 
   try {
     const result = await handleUserQuestions(flowInput);
-    const isLimitReached = (userQuestionsCount + 1) >= MAX_QUESTIONS;
+    const isLimitReached = (input.questionCount + 1) >= 3;
     return {
       ...result,
       isQuestionLimitReached: isLimitReached,

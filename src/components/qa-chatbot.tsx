@@ -64,6 +64,10 @@ export default function QAChatbot({ disabled }: { disabled: boolean }) {
       }
     }
   }, [messages]);
+  
+  const questionCount = React.useMemo(() => {
+    return messages.filter((m) => m.role === 'user').length;
+  }, [messages]);
 
   const processSubmit = React.useCallback(async (text: string) => {
     if (!text.trim() || isThinking || isLimitReached) return;
@@ -82,6 +86,7 @@ export default function QAChatbot({ disabled }: { disabled: boolean }) {
       const result = await askQuestion({
         question: text,
         conversationHistory: conversationHistory.slice(1), // remove initial message
+        questionCount
       });
       const assistantMessage: Message = { role: "assistant", content: result.answer };
       setMessages((prev) => [...prev.slice(0, -1), assistantMessage]);
@@ -93,7 +98,7 @@ export default function QAChatbot({ disabled }: { disabled: boolean }) {
     } finally {
       setIsThinking(false);
     }
-  }, [isLimitReached, isThinking, messages]);
+  }, [isLimitReached, isThinking, messages, questionCount]);
 
   React.useEffect(() => {
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
